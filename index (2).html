@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Suplai — Pasar Bahan F&B Lokal Indonesia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+  :root {
+    --brand:#B85C2A;--brand-dark:#8A3F18;--brand-light:#FBF0E8;--brand-mid:#E8A87C;
+    --green:#2D7A4F;--green-light:#E6F5ED;--amber:#C17B2F;--amber-light:#FDF3E7;
+    --surface:#FAFAF8;--border:#E8E4DF;--text:#1A1A18;--text-muted:#777;--text-faint:#AAA;
+    --white:#FFFFFF;--radius:10px;--radius-sm:7px;--radius-pill:20px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;}
+  body{font-family:'DM Sans',sans-serif;background:var(--surface);color:var(--text);min-height:100vh;}
+  a{text-decoration:none;color:inherit;}
+  .hidden{display:none!important;}
+  .page{display:none;}
+  .page.active{display:block;}
+
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:var(--radius-sm);font-size:13.5px;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all .15s;border:1px solid var(--border);background:var(--white);color:#444;}
+  .btn:hover{background:#f5f5f3;}
+  .btn:disabled{opacity:.5;cursor:not-allowed;}
+  .btn-brand{background:var(--brand);color:#fff;border-color:var(--brand);}
+  .btn-brand:hover{background:var(--brand-dark);}
+  .btn-outline{background:transparent;border-color:var(--brand);color:var(--brand);}
+  .btn-outline:hover{background:var(--brand-light);}
+  .btn-sm{padding:6px 12px;font-size:12.5px;}
+  .btn-lg{padding:13px 28px;font-size:15px;width:100%;justify-content:center;}
+  .btn-danger{background:#FEE2E2;color:#991B1B;border-color:#FECACA;}
+
+  /* NAVBAR */
+  .navbar{position:sticky;top:0;z-index:100;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);height:60px;display:flex;align-items:center;padding:0 32px;gap:16px;}
+  .nav-logo{font-family:'DM Serif Display',serif;font-size:24px;color:var(--brand);letter-spacing:-.5px;cursor:pointer;}
+  .nav-logo em{font-style:italic;}
+  .nav-divider{width:1px;height:20px;background:var(--border);}
+  .nav-tagline{font-size:12px;color:var(--text-faint);}
+  .nav-links{display:flex;gap:4px;margin-left:auto;}
+  .nav-link{font-size:13.5px;padding:7px 12px;border-radius:var(--radius-sm);cursor:pointer;color:var(--text-muted);transition:all .15s;border:none;background:none;font-family:'DM Sans',sans-serif;}
+  .nav-link:hover{background:var(--brand-light);color:var(--brand);}
+  .nav-link.active{color:var(--brand);font-weight:500;}
+  .nav-actions{display:flex;gap:8px;align-items:center;}
+  .cart-btn{position:relative;}
+  .cart-badge{position:absolute;top:-5px;right:-5px;width:18px;height:18px;background:var(--brand);border-radius:50%;font-size:10px;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;border:2px solid var(--white);}
+  .user-chip{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:var(--radius-pill);background:var(--brand-light);color:var(--brand);font-size:13px;font-weight:500;cursor:pointer;}
+  .user-avatar{width:26px;height:26px;border-radius:50%;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;}
+
+  /* AUTH MODAL */
+  .modal-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:500;align-items:center;justify-content:center;padding:20px;}
+  .modal-backdrop.open{display:flex;}
+  .auth-modal{background:var(--white);border-radius:16px;width:100%;max-width:420px;overflow:hidden;animation:modalIn .25s ease;position:relative;}
+  @keyframes modalIn{from{opacity:0;transform:scale(.95) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
+  .auth-close{position:absolute;top:12px;right:12px;width:32px;height:32px;background:var(--surface);border-radius:50%;border:none;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;color:var(--text);z-index:10;}
+  .auth-tabs{display:flex;border-bottom:1px solid var(--border);}
+  .auth-tab{flex:1;padding:16px;text-align:center;font-size:14px;font-weight:500;cursor:pointer;color:var(--text-muted);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s;}
+  .auth-tab.active{color:var(--brand);border-bottom-color:var(--brand);}
+  .auth-body{padding:28px;}
+  .auth-logo{font-family:'DM Serif Display',serif;font-size:22px;color:var(--brand);text-align:center;margin-bottom:6px;}
+  .auth-logo em{font-style:italic;}
+  .auth-sub{font-size:13px;color:var(--text-muted);text-align:center;margin-bottom:24px;line-height:1.5;}
+  .form-group{margin-bottom:16px;}
+  .form-label{font-size:11px;font-weight:600;color:var(--text-muted);margin-bottom:6px;display:block;text-transform:uppercase;letter-spacing:.6px;}
+  .form-input{width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:14px;font-family:'DM Sans',sans-serif;color:var(--text);outline:none;transition:border-color .15s;background:var(--white);}
+  .form-input:focus{border-color:var(--brand);}
+  .role-picker{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;}
+  .role-card{border:1.5px solid var(--border);border-radius:var(--radius);padding:14px 12px;cursor:pointer;text-align:center;transition:all .15s;user-select:none;}
+  .role-card:hover{border-color:var(--brand-mid);}
+  .role-card.selected{border-color:var(--brand);background:var(--brand-light);}
+  .role-card .role-icon{font-size:28px;margin-bottom:6px;}
+  .role-card .role-name{font-size:13px;font-weight:500;color:var(--text);}
+  .role-card .role-desc{font-size:11px;color:var(--text-faint);margin-top:2px;}
+  .auth-msg{border-radius:var(--radius-sm);padding:11px 14px;font-size:13px;margin-bottom:14px;display:none;line-height:1.5;}
+  .auth-msg.error{background:#FEE2E2;color:#991B1B;}
+  .auth-msg.success{background:var(--green-light);color:var(--green);}
+  .auth-msg.info{background:#EFF6FF;color:#1D4ED8;}
+
+  /* HERO */
+  .hero{background:var(--white);border-bottom:1px solid var(--border);padding:56px 32px 48px;position:relative;overflow:hidden;}
+  .hero::before{content:'';position:absolute;top:-80px;right:-80px;width:400px;height:400px;background:radial-gradient(circle,#FBF0E8 0%,transparent 70%);pointer-events:none;}
+  .hero-inner{max-width:620px;position:relative;z-index:1;}
+  .hero-eyebrow{display:inline-flex;align-items:center;gap:6px;font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--brand);font-weight:600;margin-bottom:16px;padding:4px 12px;background:var(--brand-light);border-radius:var(--radius-pill);}
+  .hero-title{font-family:'DM Serif Display',serif;font-size:clamp(28px,4vw,40px);line-height:1.15;letter-spacing:-.8px;color:var(--text);margin-bottom:16px;}
+  .hero-title em{font-style:italic;color:var(--brand);}
+  .hero-sub{font-size:15px;color:var(--text-muted);line-height:1.7;margin-bottom:28px;max-width:480px;}
+  .search-bar{display:flex;gap:10px;max-width:540px;margin-bottom:32px;}
+  .search-wrap{flex:1;display:flex;align-items:center;gap:10px;background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);padding:10px 16px;transition:border-color .15s;}
+  .search-wrap:focus-within{border-color:var(--brand-mid);}
+  .search-wrap input{border:none;background:none;outline:none;font-size:14px;color:var(--text);width:100%;font-family:'DM Sans',sans-serif;}
+  .search-wrap input::placeholder{color:var(--text-faint);}
+  .search-wrap i{color:var(--text-faint);font-size:17px;flex-shrink:0;}
+  .hero-stats{display:flex;gap:28px;flex-wrap:wrap;}
+  .hero-stat strong{display:block;font-family:'DM Serif Display',serif;font-size:20px;color:var(--text);letter-spacing:-.3px;}
+  .hero-stat span{font-size:12px;color:var(--text-faint);}
+  .hero-stat-divider{width:1px;background:var(--border);align-self:stretch;}
+
+  /* TRUST BAR */
+  .trust-bar{background:var(--text);color:#fff;padding:12px 32px;display:flex;align-items:center;gap:32px;overflow-x:auto;}
+  .trust-item{display:flex;align-items:center;gap:8px;font-size:12.5px;white-space:nowrap;opacity:.85;flex-shrink:0;}
+  .trust-item i{font-size:15px;color:var(--brand-mid);}
+
+  /* LAYOUT */
+  .main-layout{display:flex;max-width:1200px;margin:0 auto;padding:0 16px;}
+  .sidebar{width:220px;flex-shrink:0;padding:24px 0;border-right:1px solid var(--border);position:sticky;top:60px;height:calc(100vh - 60px);overflow-y:auto;}
+  .filter-section{margin-bottom:24px;padding:0 16px;}
+  .filter-heading{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text-faint);font-weight:600;margin-bottom:10px;}
+  .filter-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:var(--radius-sm);cursor:pointer;font-size:13px;color:var(--text-muted);transition:all .12s;user-select:none;}
+  .filter-item:hover{background:var(--surface);color:var(--text);}
+  .filter-item.active{background:var(--brand-light);color:var(--brand);font-weight:500;}
+  .filter-item i{font-size:15px;flex-shrink:0;}
+  .filter-count{margin-left:auto;font-size:11px;color:var(--text-faint);}
+  .filter-check{width:15px;height:15px;border-radius:4px;border:1.5px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .12s;}
+  .filter-check.on{background:var(--brand);border-color:var(--brand);}
+  .filter-check.on::after{content:'✓';font-size:9px;color:#fff;font-weight:700;}
+  .price-range{display:flex;gap:8px;margin-top:6px;}
+  .price-input{flex:1;padding:7px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:12px;background:var(--surface);color:var(--text);font-family:'DM Sans',sans-serif;outline:none;}
+
+  /* CONTENT */
+  .content{flex:1;padding:24px;min-width:0;}
+  .cat-scroll{overflow-x:auto;margin-bottom:20px;padding-bottom:4px;}
+  .cat-pills{display:flex;gap:8px;width:max-content;}
+  .cat-pill{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--radius-pill);font-size:13px;cursor:pointer;transition:all .15s;border:1px solid var(--border);background:var(--white);color:var(--text-muted);white-space:nowrap;user-select:none;font-family:'DM Sans',sans-serif;}
+  .cat-pill:hover{border-color:#ccc;color:var(--text);}
+  .cat-pill.active{background:var(--brand-light);border-color:var(--brand-mid);color:var(--brand);font-weight:500;}
+  .cat-pill i{font-size:15px;}
+  .section-label{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text-faint);font-weight:600;margin-bottom:12px;}
+  .supplier-scroll{overflow-x:auto;margin-bottom:24px;padding-bottom:4px;}
+  .supplier-strip{display:flex;gap:10px;width:max-content;}
+  .sup-card{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:var(--radius);border:1px solid var(--border);background:var(--white);cursor:pointer;transition:all .15s;min-width:165px;user-select:none;}
+  .sup-card:hover{border-color:#ccc;}
+  .sup-card.active{border-color:var(--brand);background:var(--brand-light);}
+  .sup-avatar{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex-shrink:0;}
+  .sup-name{font-size:12.5px;font-weight:500;color:var(--text);}
+  .sup-cat{font-size:11px;color:var(--text-faint);margin-top:1px;}
+  .sup-rating{font-size:11px;color:var(--amber);margin-top:2px;}
+  .toolbar{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap;}
+  .result-count{font-size:13px;color:var(--text-muted);flex:1;}
+  .result-count strong{color:var(--text);}
+  .sort-select{padding:7px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;background:var(--white);color:var(--text);font-family:'DM Sans',sans-serif;outline:none;cursor:pointer;}
+
+  /* PRODUCTS */
+  .product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:14px;}
+  .product-card{background:var(--white);border:1px solid var(--border);border-radius:12px;overflow:hidden;cursor:pointer;transition:all .18s;animation:fadeUp .4s ease both;}
+  .product-card:hover{border-color:#ccc;transform:translateY(-3px);box-shadow:0 8px 24px rgba(0,0,0,.06);}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+  .prod-img{height:115px;background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:44px;position:relative;}
+  .prod-badge{position:absolute;top:8px;left:8px;font-size:10px;padding:2px 8px;border-radius:var(--radius-pill);font-weight:600;}
+  .badge-local{background:var(--green-light);color:var(--green);}
+  .badge-low{background:#FEF3E2;color:#B45309;}
+  .badge-new{background:#EDE9FE;color:#5B21B6;}
+  .prod-body{padding:12px 13px;}
+  .prod-name{font-size:13px;font-weight:500;color:var(--text);margin-bottom:3px;line-height:1.35;}
+  .prod-supplier{font-size:11px;color:var(--text-faint);margin-bottom:8px;}
+  .prod-price{font-family:'DM Serif Display',serif;font-size:17px;color:var(--brand);margin-bottom:2px;}
+  .prod-unit{font-size:11px;color:var(--text-faint);margin-bottom:10px;}
+  .prod-footer{display:flex;align-items:center;justify-content:space-between;}
+  .prod-min{font-size:10.5px;color:var(--text-faint);}
+  .add-btn{width:30px;height:30px;border-radius:8px;background:var(--brand);border:none;color:#fff;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+  .add-btn:hover{background:var(--brand-dark);transform:scale(1.08);}
+  .load-more-wrap{text-align:center;padding:32px 0 16px;}
+
+  /* CART */
+  .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:200;}
+  .overlay.open{display:block;}
+  .cart-drawer{position:fixed;top:0;right:-360px;bottom:0;width:340px;background:var(--white);border-left:1px solid var(--border);z-index:201;display:flex;flex-direction:column;transition:right .3s cubic-bezier(.32,0,.24,1);}
+  .cart-drawer.open{right:0;}
+  .cart-head{padding:18px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+  .cart-head-title{font-family:'DM Serif Display',serif;font-size:18px;flex:1;}
+  .cart-body{flex:1;overflow-y:auto;padding:12px 20px;}
+  .cart-empty{text-align:center;padding:48px 20px;color:var(--text-faint);}
+  .cart-empty i{font-size:40px;margin-bottom:12px;display:block;}
+  .cart-item{display:flex;align-items:center;gap:11px;padding:12px 0;border-bottom:1px solid var(--border);}
+  .cart-item:last-child{border-bottom:none;}
+  .ci-emoji{font-size:26px;width:38px;text-align:center;flex-shrink:0;}
+  .ci-info{flex:1;min-width:0;}
+  .ci-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .ci-price{font-size:12px;color:var(--text-faint);margin-top:2px;}
+  .ci-qty{display:flex;align-items:center;gap:7px;}
+  .qty-btn{width:24px;height:24px;border-radius:6px;border:1px solid var(--border);background:var(--white);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;}
+  .qty-val{font-size:13px;font-weight:500;min-width:18px;text-align:center;}
+  .cart-foot{padding:16px 20px;border-top:1px solid var(--border);}
+  .cart-total-row{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:8px;color:var(--text-muted);}
+  .cart-total-row.big{font-size:16px;font-weight:600;color:var(--text);margin-bottom:14px;font-family:'DM Serif Display',serif;}
+  .free-ship{color:var(--green)!important;}
+  .recurring-box{display:flex;align-items:center;gap:10px;padding:11px 13px;background:var(--brand-light);border-radius:var(--radius);margin-bottom:12px;cursor:pointer;border:1px solid var(--brand-mid);}
+  .recurring-box i{font-size:16px;color:var(--brand);}
+  .recurring-label{font-size:12.5px;color:var(--brand);font-weight:500;flex:1;}
+  .recurring-sub{font-size:11px;color:var(--brand-mid);}
+  .toggle{width:34px;height:20px;background:var(--brand);border-radius:10px;padding:3px;display:flex;align-items:center;justify-content:flex-end;transition:all .2s;flex-shrink:0;}
+  .toggle.off{background:var(--border);justify-content:flex-start;}
+  .toggle-knob{width:14px;height:14px;background:#fff;border-radius:50%;}
+
+  /* PRODUCT MODAL */
+  .prod-modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:300;align-items:center;justify-content:center;padding:20px;}
+  .prod-modal-bg.open{display:flex;}
+  .prod-modal{background:var(--white);border-radius:16px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;animation:modalIn .25s ease;}
+  .modal-img{height:180px;background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:72px;border-radius:16px 16px 0 0;position:relative;}
+  .modal-close-btn{position:absolute;top:12px;right:12px;width:32px;height:32px;background:rgba(255,255,255,.9);border-radius:50%;border:none;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;}
+  .modal-body{padding:20px 24px 24px;}
+  .modal-name{font-family:'DM Serif Display',serif;font-size:22px;margin-bottom:4px;}
+  .modal-sup-row{font-size:13px;color:var(--text-faint);margin-bottom:12px;}
+  .modal-rating{display:flex;align-items:center;gap:6px;margin-bottom:16px;}
+  .stars{color:var(--amber);font-size:14px;}
+  .modal-desc{font-size:14px;color:var(--text-muted);line-height:1.7;margin-bottom:18px;}
+  .modal-specs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;}
+  .spec-item{background:var(--surface);border-radius:var(--radius-sm);padding:10px 12px;}
+  .spec-label{font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--text-faint);margin-bottom:3px;}
+  .spec-val{font-size:14px;font-weight:500;}
+  .modal-price-row{display:flex;align-items:baseline;gap:6px;margin-bottom:14px;}
+  .modal-price{font-family:'DM Serif Display',serif;font-size:28px;color:var(--brand);}
+  .qty-selector{display:flex;align-items:center;gap:12px;margin-bottom:16px;}
+  .qty-selector label{font-size:13px;color:var(--text-muted);}
+  .qty-large{display:flex;align-items:center;border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;}
+  .qty-large button{width:36px;height:36px;border:none;background:var(--surface);cursor:pointer;font-size:18px;}
+  .qty-large span{min-width:40px;text-align:center;font-size:15px;font-weight:500;}
+
+  /* DASHBOARD */
+  .dashboard-wrap{max-width:860px;margin:0 auto;padding:32px 20px;}
+  .dash-header{display:flex;align-items:center;gap:16px;margin-bottom:28px;flex-wrap:wrap;}
+  .dash-avatar{width:52px;height:52px;border-radius:50%;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:600;flex-shrink:0;}
+  .dash-name{font-family:'DM Serif Display',serif;font-size:22px;}
+  .dash-role-text{font-size:13px;color:var(--text-muted);margin-top:2px;}
+  .dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:24px;}
+  .dash-stat{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;}
+  .dash-stat-label{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--text-faint);margin-bottom:6px;}
+  .dash-stat-val{font-family:'DM Serif Display',serif;font-size:26px;}
+  .dash-stat-sub{font-size:12px;color:var(--green);margin-top:3px;}
+  .dash-section{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:16px;}
+  .dash-section-title{font-size:14px;font-weight:500;margin-bottom:14px;}
+  .empty-state{text-align:center;padding:32px 20px;color:var(--text-faint);}
+  .empty-state i{font-size:36px;margin-bottom:10px;display:block;}
+  .profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .profile-field label{font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--text-faint);display:block;margin-bottom:4px;}
+  .profile-field span{font-size:14px;color:var(--text);}
+
+  /* FOOTER */
+  .footer{background:var(--text);color:rgba(255,255,255,.6);padding:40px 32px 28px;margin-top:60px;}
+  .footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:32px;margin-bottom:32px;max-width:1100px;margin-left:auto;margin-right:auto;}
+  .footer-logo{font-family:'DM Serif Display',serif;font-size:26px;color:#fff;margin-bottom:10px;}
+  .footer-logo em{font-style:italic;color:var(--brand-mid);}
+  .footer-desc{font-size:13px;line-height:1.7;margin-bottom:16px;}
+  .footer-col h4{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,.4);margin-bottom:14px;font-weight:600;}
+  .footer-col a{display:block;font-size:13.5px;color:rgba(255,255,255,.6);margin-bottom:8px;}
+  .footer-bottom{border-top:1px solid rgba(255,255,255,.08);padding-top:20px;font-size:12px;display:flex;justify-content:space-between;max-width:1100px;margin:0 auto;flex-wrap:wrap;gap:8px;}
+
+  /* TOAST */
+  .toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--text);color:#fff;padding:10px 20px;border-radius:var(--radius-pill);font-size:13.5px;opacity:0;transition:all .3s;pointer-events:none;display:flex;align-items:center;gap:8px;z-index:9999;white-space:nowrap;box-shadow:0 4px 20px rgba(0,0,0,.2);}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .toast i{color:#6EE7B7;}
+
+  @media(max-width:768px){
+    .navbar{padding:0 16px;}
+    .nav-links,.nav-tagline,.nav-divider{display:none;}
+    .hero{padding:36px 16px 32px;}
+    .trust-bar{padding:10px 16px;gap:20px;}
+    .main-layout{padding:0;}
+    .sidebar{display:none;}
+    .content{padding:16px;}
+    .footer-grid{grid-template-columns:1fr 1fr;}
+    .footer{padding:32px 16px 20px;}
+    .dashboard-wrap{padding:20px 16px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <div class="nav-logo" onclick="showPage('marketplace')">Su<em>plai</em></div>
+  <div class="nav-divider"></div>
+  <div class="nav-tagline">Pasar bahan F&B lokal Indonesia</div>
+  <div class="nav-links">
+    <button class="nav-link active" onclick="showPage('marketplace');setNav(this)">Cari Produk</button>
+    <button class="nav-link" onclick="showToast('Direktori supplier segera hadir')">Supplier</button>
+    <button class="nav-link" onclick="requireAuth(()=>showPage('dashboard'))">Pesanan Saya</button>
+    <button class="nav-link" onclick="showToast('Bantuan segera hadir')">Bantuan</button>
+  </div>
+  <div class="nav-actions">
+    <div id="nav-guest" style="display:flex;gap:8px;">
+      <button class="btn btn-sm btn-outline" onclick="openAuth('login')">Masuk</button>
+      <button class="btn btn-sm btn-brand" onclick="openAuth('register')">Daftar Gratis</button>
+    </div>
+    <div id="nav-user" class="hidden" style="display:flex;gap:8px;align-items:center;">
+      <div class="user-chip" onclick="showPage('dashboard')">
+        <div class="user-avatar" id="user-initials">?</div>
+        <span id="user-name-nav">Akun</span>
+      </div>
+      <button class="btn btn-sm cart-btn" onclick="toggleCart()">
+        <i class="ti ti-shopping-cart"></i>
+        <span class="cart-badge" id="cart-count">0</span>
+      </button>
+      <button class="btn btn-sm" onclick="logout()" title="Keluar"><i class="ti ti-logout"></i></button>
+    </div>
+    <button class="btn btn-sm cart-btn" id="nav-cart-guest" onclick="toggleCart()">
+      <i class="ti ti-shopping-cart"></i> Keranjang
+      <span class="cart-badge" id="cart-count-guest">0</span>
+    </button>
+  </div>
+</nav>
+
+<!-- ══ MARKETPLACE ══ -->
+<div id="page-marketplace" class="page active">
+  <section class="hero">
+    <div class="hero-inner">
+      <div class="hero-eyebrow"><i class="ti ti-map-pin"></i> Indonesia · Supplier lokal terverifikasi</div>
+      <h1 class="hero-title">Semua kebutuhan dapur,<br><em>langsung dari sumbernya.</em></h1>
+      <p class="hero-sub">Platform pengadaan bahan baku F&B pertama Indonesia. Harga grosir, jadwal otomatis, pengiriman cepat.</p>
+      <div class="search-bar">
+        <div class="search-wrap"><i class="ti ti-search"></i><input type="text" placeholder="Cari produk, supplier..." id="search-input" oninput="filterProducts()"></div>
+        <button class="btn btn-brand"><i class="ti ti-adjustments-horizontal"></i> Filter</button>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat"><strong>240+</strong><span>Supplier aktif</span></div>
+        <div class="hero-stat-divider"></div>
+        <div class="hero-stat"><strong>4.800+</strong><span>Produk tersedia</span></div>
+        <div class="hero-stat-divider"></div>
+        <div class="hero-stat"><strong>1–2 hari</strong><span>Estimasi kirim</span></div>
+        <div class="hero-stat-divider"></div>
+        <div class="hero-stat"><strong>Gratis ongkir</strong><span>Di atas Rp500rb</span></div>
+      </div>
+    </div>
+  </section>
+  <div class="trust-bar">
+    <div class="trust-item"><i class="ti ti-shield-check"></i> Supplier 100% terverifikasi</div>
+    <div class="trust-item"><i class="ti ti-calendar-repeat"></i> Pesanan rutin otomatis</div>
+    <div class="trust-item"><i class="ti ti-truck-delivery"></i> Cold-chain tersedia</div>
+    <div class="trust-item"><i class="ti ti-headset"></i> Dukungan 7 hari seminggu</div>
+    <div class="trust-item"><i class="ti ti-credit-card"></i> Pembayaran aman</div>
+  </div>
+  <div class="main-layout">
+    <aside class="sidebar">
+      <div class="filter-section">
+        <div class="filter-heading">Kategori</div>
+        <div class="filter-item active" onclick="filterByCat(this,'semua')"><i class="ti ti-grid"></i> Semua <span class="filter-count">4.8k</span></div>
+        <div class="filter-item" onclick="filterByCat(this,'daging')"><i class="ti ti-meat"></i> Daging & Unggas <span class="filter-count">480</span></div>
+        <div class="filter-item" onclick="filterByCat(this,'seafood')"><i class="ti ti-fish"></i> Seafood <span class="filter-count">310</span></div>
+        <div class="filter-item" onclick="filterByCat(this,'sayur')"><i class="ti ti-salad"></i> Sayur & Buah <span class="filter-count">620</span></div>
+        <div class="filter-item" onclick="filterByCat(this,'bumbu')"><i class="ti ti-leaf"></i> Bumbu & Rempah <span class="filter-count">390</span></div>
+        <div class="filter-item" onclick="filterByCat(this,'dairy')"><i class="ti ti-bottle"></i> Dairy & Telur <span class="filter-count">210</span></div>
+        <div class="filter-item" onclick="filterByCat(this,'kering')"><i class="ti ti-package"></i> Bahan Kering <span class="filter-count">870</span></div>
+        <div class="filter-item" onclick="filterByCat(this,'minyak')"><i class="ti ti-droplet"></i> Minyak & Saus <span class="filter-count">155</span></div>
+      </div>
+      <div class="filter-section">
+        <div class="filter-heading">Lokasi Supplier</div>
+        <div class="filter-item" onclick="toggleCheck(this)"><div class="filter-check on"></div> Jakarta <span class="filter-count">92</span></div>
+        <div class="filter-item" onclick="toggleCheck(this)"><div class="filter-check on"></div> Bogor & Depok <span class="filter-count">38</span></div>
+        <div class="filter-item" onclick="toggleCheck(this)"><div class="filter-check"></div> Bandung <span class="filter-count">27</span></div>
+        <div class="filter-item" onclick="toggleCheck(this)"><div class="filter-check"></div> Surabaya <span class="filter-count">44</span></div>
+        <div class="filter-item" onclick="toggleCheck(this)"><div class="filter-check"></div> Bali <span class="filter-count">19</span></div>
+      </div>
+      <div class="filter-section">
+        <div class="filter-heading">Preferensi</div>
+        <div class="filter-item" onclick="toggleCheck(this)"><div class="filter-check on"></div> Terverifikasi</div>
+        <div class="filter-item" onclick="toggleCheck(this)"><div class="filter-check"></div> Gratis ongkir</div>
+      </div>
+    </aside>
+    <div class="content">
+      <div class="cat-scroll">
+        <div class="cat-pills">
+          <button class="cat-pill active" onclick="setCatPill(this,'semua')"><i class="ti ti-sparkles"></i> Semua</button>
+          <button class="cat-pill" onclick="setCatPill(this,'daging')"><i class="ti ti-flame"></i> Daging</button>
+          <button class="cat-pill" onclick="setCatPill(this,'ayam')"><i class="ti ti-feather"></i> Ayam</button>
+          <button class="cat-pill" onclick="setCatPill(this,'seafood')"><i class="ti ti-fish"></i> Seafood</button>
+          <button class="cat-pill" onclick="setCatPill(this,'sayur')"><i class="ti ti-plant"></i> Sayuran</button>
+          <button class="cat-pill" onclick="setCatPill(this,'bumbu')"><i class="ti ti-leaf"></i> Bumbu</button>
+          <button class="cat-pill" onclick="setCatPill(this,'beras')"><i class="ti ti-grain"></i> Beras</button>
+          <button class="cat-pill" onclick="setCatPill(this,'minyak')"><i class="ti ti-droplet"></i> Minyak</button>
+        </div>
+      </div>
+      <div class="section-label">Supplier pilihan minggu ini</div>
+      <div class="supplier-scroll">
+        <div class="supplier-strip">
+          <div class="sup-card active" onclick="setSupplier(this,'Rajawali Meats')"><div class="sup-avatar" style="background:#FBF0E8;color:#B85C2A;">RM</div><div><div class="sup-name">Rajawali Meats</div><div class="sup-cat">Daging & Unggas</div><div class="sup-rating">★ 4.9</div></div></div>
+          <div class="sup-card" onclick="setSupplier(this,'Segar Farm')"><div class="sup-avatar" style="background:#E6F5ED;color:#2D7A4F;">SF</div><div><div class="sup-name">Segar Farm</div><div class="sup-cat">Sayur & Buah</div><div class="sup-rating">★ 4.8</div></div></div>
+          <div class="sup-card" onclick="setSupplier(this,'Nusantara Rempah')"><div class="sup-avatar" style="background:#EDE9FE;color:#5B21B6;">NR</div><div><div class="sup-name">Nusantara Rempah</div><div class="sup-cat">Bumbu & Rempah</div><div class="sup-rating">★ 4.9</div></div></div>
+          <div class="sup-card" onclick="setSupplier(this,'Padi Bernas')"><div class="sup-avatar" style="background:#FDF3E7;color:#C17B2F;">PB</div><div><div class="sup-name">Padi Bernas</div><div class="sup-cat">Beras & Kering</div><div class="sup-rating">★ 4.7</div></div></div>
+          <div class="sup-card" onclick="setSupplier(this,'Dairy Sejuk')"><div class="sup-avatar" style="background:#FEF3E2;color:#B45309;">DS</div><div><div class="sup-name">Dairy Sejuk</div><div class="sup-cat">Susu & Telur</div><div class="sup-rating">★ 4.8</div></div></div>
+          <div class="sup-card" onclick="setSupplier(this,'Laut Biru')"><div class="sup-avatar" style="background:#EFF6FF;color:#1D4ED8;">LB</div><div><div class="sup-name">Laut Biru</div><div class="sup-cat">Seafood Segar</div><div class="sup-rating">★ 4.9</div></div></div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <div class="result-count" id="result-count">Menampilkan <strong>18 produk</strong></div>
+        <select class="sort-select"><option>Paling Populer</option><option>Harga Terendah</option><option>Harga Tertinggi</option><option>Rating Terbaik</option></select>
+      </div>
+      <div class="product-grid" id="product-grid"></div>
+      <div class="load-more-wrap"><button class="btn" onclick="showToast('Memuat lebih banyak...')"><i class="ti ti-refresh"></i> Muat lebih banyak</button></div>
+    </div>
+  </div>
+  <footer class="footer">
+    <div class="footer-grid">
+      <div><div class="footer-logo">Su<em>plai</em></div><p class="footer-desc">Platform pengadaan bahan baku F&B lokal Indonesia.</p></div>
+      <div class="footer-col"><h4>Platform</h4><a href="#">Cara Kerja</a><a href="#">Daftar Supplier</a></div>
+      <div class="footer-col"><h4>Dukungan</h4><a href="#">Pusat Bantuan</a><a href="#">Hubungi Kami</a></div>
+      <div class="footer-col"><h4>Perusahaan</h4><a href="#">Tentang Suplai</a><a href="#">Karir</a></div>
+    </div>
+    <div class="footer-bottom"><span>© 2026 Suplai Indonesia.</span><span>Dibuat dengan ❤ untuk F&B Indonesia</span></div>
+  </footer>
+</div>
+
+<!-- ══ BUYER DASHBOARD ══ -->
+<div id="page-dashboard" class="page">
+  <div class="dashboard-wrap">
+    <div class="dash-header">
+      <div class="dash-avatar" id="dash-avatar">?</div>
+      <div style="flex:1">
+        <div class="dash-name" id="dash-name">Halo!</div>
+        <div class="dash-role-text" id="dash-role">Pembeli F&B</div>
+      </div>
+      <button class="btn btn-brand btn-sm" onclick="showPage('marketplace')"><i class="ti ti-building-store"></i> Belanja</button>
+    </div>
+    <div class="dash-grid">
+      <div class="dash-stat"><div class="dash-stat-label">Total Pesanan</div><div class="dash-stat-val">0</div><div class="dash-stat-sub">Belum ada pesanan</div></div>
+      <div class="dash-stat"><div class="dash-stat-label">Total Belanja</div><div class="dash-stat-val">Rp 0</div><div class="dash-stat-sub">Bulan ini</div></div>
+      <div class="dash-stat"><div class="dash-stat-label">Supplier Aktif</div><div class="dash-stat-val">0</div><div class="dash-stat-sub">Terhubung</div></div>
+      <div class="dash-stat"><div class="dash-stat-label">Pesanan Rutin</div><div class="dash-stat-val">0</div><div class="dash-stat-sub">Terjadwal</div></div>
+    </div>
+    <div class="dash-section">
+      <div class="dash-section-title">Riwayat Pesanan</div>
+      <div class="empty-state"><i class="ti ti-package"></i><p>Belum ada pesanan. <a href="#" onclick="showPage('marketplace')" style="color:var(--brand)">Mulai belanja</a></p></div>
+    </div>
+    <div class="dash-section">
+      <div class="dash-section-title">Profil Saya</div>
+      <div class="profile-grid">
+        <div class="profile-field"><label>Email</label><span id="profile-email">—</span></div>
+        <div class="profile-field"><label>Tipe Akun</label><span id="profile-role">Pembeli</span></div>
+        <div class="profile-field"><label>Nama Usaha</label><span id="profile-business">—</span></div>
+        <div class="profile-field"><label>Bergabung</label><span id="profile-joined">—</span></div>
+      </div>
+      <button class="btn btn-danger btn-sm" style="margin-top:16px" onclick="logout()"><i class="ti ti-logout"></i> Keluar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SUPPLIER DASHBOARD ══ -->
+<div id="page-supplier" class="page">
+  <div class="dashboard-wrap">
+    <div class="dash-header">
+      <div class="dash-avatar" id="sup-avatar" style="background:#2D7A4F">S</div>
+      <div style="flex:1">
+        <div class="dash-name" id="sup-name">Dashboard Supplier</div>
+        <div class="dash-role-text">Supplier · Kelola produk & pesanan masuk</div>
+      </div>
+      <button class="btn btn-brand btn-sm" onclick="showToast('Fitur tambah produk segera hadir!')"><i class="ti ti-plus"></i> Tambah Produk</button>
+    </div>
+    <div class="dash-grid">
+      <div class="dash-stat"><div class="dash-stat-label">Total Produk</div><div class="dash-stat-val">0</div><div class="dash-stat-sub">Aktif di katalog</div></div>
+      <div class="dash-stat"><div class="dash-stat-label">Pesanan Masuk</div><div class="dash-stat-val">0</div><div class="dash-stat-sub">Hari ini</div></div>
+      <div class="dash-stat"><div class="dash-stat-label">Pembeli Aktif</div><div class="dash-stat-val">0</div><div class="dash-stat-sub">Bulan ini</div></div>
+      <div class="dash-stat"><div class="dash-stat-label">Pendapatan</div><div class="dash-stat-val">Rp 0</div><div class="dash-stat-sub">Bulan ini</div></div>
+    </div>
+    <div class="dash-section">
+      <div class="dash-section-title">Produk Saya</div>
+      <div class="empty-state"><i class="ti ti-box"></i><p>Belum ada produk.<br><button class="btn btn-brand btn-sm" style="margin-top:10px" onclick="showToast('Segera hadir!')">+ Tambah Produk</button></p></div>
+    </div>
+    <div class="dash-section">
+      <div class="dash-section-title">Pesanan Masuk</div>
+      <div class="empty-state"><i class="ti ti-clipboard-list"></i><p>Belum ada pesanan masuk.</p></div>
+    </div>
+    <button class="btn btn-danger btn-sm" onclick="logout()"><i class="ti ti-logout"></i> Keluar</button>
+  </div>
+</div>
+
+<!-- ══ AUTH MODAL ══ -->
+<div class="modal-backdrop" id="auth-modal">
+  <div class="auth-modal">
+    <button class="auth-close" onclick="closeAuth()"><i class="ti ti-x"></i></button>
+    <div class="auth-tabs">
+      <div class="auth-tab active" id="tab-login" onclick="switchTab('login')">Masuk</div>
+      <div class="auth-tab" id="tab-register" onclick="switchTab('register')">Daftar</div>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="form-login" class="auth-body">
+      <div class="auth-logo">Su<em>plai</em></div>
+      <div class="auth-sub">Selamat datang kembali 👋</div>
+      <div class="auth-msg error" id="login-err"></div>
+      <div class="auth-msg success" id="login-ok"></div>
+      <div class="form-group"><label class="form-label">Email</label><input class="form-input" type="email" id="login-email" placeholder="email@restoran.com"></div>
+      <div class="form-group"><label class="form-label">Password</label><input class="form-input" type="password" id="login-pw" placeholder="Password Anda" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <button class="btn btn-brand btn-lg" id="btn-login" onclick="doLogin()"><i class="ti ti-login"></i> Masuk ke Akun</button>
+      <div style="text-align:center;margin-top:14px;font-size:13px;color:var(--text-muted)">Belum punya akun? <span style="color:var(--brand);cursor:pointer;font-weight:500" onclick="switchTab('register')">Daftar gratis</span></div>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="form-register" class="auth-body hidden">
+      <div class="auth-logo">Su<em>plai</em></div>
+      <div class="auth-sub">Bergabung dengan 1.200+ bisnis F&B</div>
+      <div class="auth-msg error" id="reg-err"></div>
+      <div class="auth-msg success" id="reg-ok"></div>
+      <div class="form-group">
+        <label class="form-label">Saya adalah</label>
+        <div class="role-picker">
+          <div class="role-card selected" id="role-buyer" onclick="pickRole('buyer')"><div class="role-icon">🛒</div><div class="role-name">Pembeli</div><div class="role-desc">Restoran, kafe, warung</div></div>
+          <div class="role-card" id="role-supplier" onclick="pickRole('supplier')"><div class="role-icon">🏭</div><div class="role-name">Supplier</div><div class="role-desc">Produsen, distributor</div></div>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Nama Lengkap</label><input class="form-input" type="text" id="reg-name" placeholder="Nama Anda"></div>
+      <div class="form-group"><label class="form-label">Nama Usaha</label><input class="form-input" type="text" id="reg-biz" placeholder="Nama restoran / supplier"></div>
+      <div class="form-group"><label class="form-label">Email</label><input class="form-input" type="email" id="reg-email" placeholder="email@usaha.com"></div>
+      <div class="form-group"><label class="form-label">Password</label><input class="form-input" type="password" id="reg-pw" placeholder="Min. 8 karakter" onkeydown="if(event.key==='Enter')doRegister()"></div>
+      <button class="btn btn-brand btn-lg" id="btn-reg" onclick="doRegister()"><i class="ti ti-user-plus"></i> Buat Akun Gratis</button>
+      <div style="font-size:11px;color:var(--text-faint);text-align:center;margin-top:12px;">Dengan mendaftar, Anda menyetujui <a href="#" style="color:var(--brand)">Syarat & Ketentuan</a> kami.</div>
+      <div style="text-align:center;margin-top:10px;font-size:13px;color:var(--text-muted)">Sudah punya akun? <span style="color:var(--brand);cursor:pointer;font-weight:500" onclick="switchTab('login')">Masuk</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- CART -->
+<div class="overlay" id="overlay" onclick="toggleCart()"></div>
+<div class="cart-drawer" id="cart-drawer">
+  <div class="cart-head"><i class="ti ti-shopping-cart" style="font-size:20px;color:var(--brand)"></i><span class="cart-head-title">Keranjang</span><button class="btn btn-sm" onclick="toggleCart()"><i class="ti ti-x"></i></button></div>
+  <div class="cart-body"><div class="cart-empty" id="cart-empty"><i class="ti ti-shopping-cart"></i><p>Keranjang kosong.</p></div><div id="cart-list"></div></div>
+  <div class="cart-foot" id="cart-foot" style="display:none">
+    <div class="cart-total-row"><span>Subtotal</span><span id="c-sub">Rp 0</span></div>
+    <div class="cart-total-row"><span>Ongkos kirim</span><span class="free-ship" id="c-ship">Gratis</span></div>
+    <div class="cart-total-row big"><span>Total</span><span id="c-total">Rp 0</span></div>
+    <div class="recurring-box" onclick="toggleRecurring()"><i class="ti ti-calendar-repeat"></i><div style="flex:1"><div class="recurring-label">Pesanan Rutin</div><div class="recurring-sub">Otomatis setiap bulan</div></div><div class="toggle off" id="rec-toggle"><div class="toggle-knob"></div></div></div>
+    <button class="btn btn-brand" style="width:100%;justify-content:center;padding:12px" onclick="requireAuth(()=>showToast('Checkout segera hadir!'))"><i class="ti ti-lock"></i> Bayar Sekarang</button>
+  </div>
+</div>
+
+<!-- PRODUCT MODAL -->
+<div class="prod-modal-bg" id="prod-modal-bg" onclick="closePM(event)">
+  <div class="prod-modal">
+    <div class="modal-img" id="pm-img"><button class="modal-close-btn" onclick="closePMBtn()"><i class="ti ti-x"></i></button></div>
+    <div class="modal-body">
+      <div class="modal-name" id="pm-name"></div>
+      <div class="modal-sup-row" id="pm-sup"></div>
+      <div class="modal-rating"><span class="stars">★★★★★</span><span id="pm-rating" style="font-size:13px;color:var(--text-muted);margin-left:4px"></span></div>
+      <p class="modal-desc" id="pm-desc"></p>
+      <div class="modal-specs" id="pm-specs"></div>
+      <div class="modal-price-row"><span class="modal-price" id="pm-price"></span><span style="font-size:13px;color:var(--text-faint);margin-left:4px" id="pm-unit"></span></div>
+      <div class="qty-selector"><label>Jumlah:</label><div class="qty-large"><button onclick="pmQty(-1)">−</button><span id="pm-qty">1</span><button onclick="pmQty(1)">+</button></div></div>
+      <div style="display:flex;gap:10px">
+        <button class="btn" style="flex:1;justify-content:center" onclick="showToast('Jadwal rutin diaktifkan!')"><i class="ti ti-calendar-repeat"></i> Jadwal Rutin</button>
+        <button class="btn btn-brand" style="flex:2;justify-content:center" onclick="addFromModal()"><i class="ti ti-shopping-cart"></i> Tambah ke Keranjang</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"><i class="ti ti-check"></i><span id="toast-msg">OK</span></div>
+
+<script>
+// ══ SUPABASE ══
+const SUPA_URL = 'https://qxlmdlfbemtuiqtjexlo.supabase.co';
+const SUPA_KEY = 'sb_publishable_HqJUsSVdeMKImTFwoMns8g_aV4aO2Sw';
+let sb;
+try {
+  sb = supabase.createClient(SUPA_URL, SUPA_KEY);
+  console.log('Supabase connected ✓');
+} catch(e) {
+  console.error('Supabase init error:', e);
+}
+
+// ══ STATE ══
+let currentUser = null;
+let cart = [];
+let recurringOn = false;
+let currentProd = null;
+let selectedRole = 'buyer';
+
+// ══ PRODUCTS ══
+const PRODUCTS = [
+  {id:1,name:'Daging Sapi Has Dalam',supplier:'Rajawali Meats',cat:'daging',emoji:'🥩',price:'Rp 185.000',priceNum:185000,unit:'/kg',min:'Min. 5 kg',badge:'local',rating:'4.9 (248 ulasan)',desc:'Daging sapi has dalam segar pilihan, dipotong harian dari sapi lokal berkualitas tinggi.',specs:[{l:'Asal',v:'Jawa Barat'},{l:'Sertifikasi',v:'Halal MUI'},{l:'Min.',v:'5 kg'},{l:'Kirim',v:'1-2 hari'}]},
+  {id:2,name:'Ayam Broiler Segar',supplier:'Rajawali Meats',cat:'ayam',emoji:'🍗',price:'Rp 38.000',priceNum:38000,unit:'/ekor',min:'Min. 10 ekor',badge:'local',rating:'4.8 (312 ulasan)',desc:'Ayam broiler segar dari peternakan lokal. Bebas hormon, tersedia setiap hari.',specs:[{l:'Berat',v:'1.2–1.4 kg'},{l:'Sertifikasi',v:'Halal MUI'},{l:'Min.',v:'10 ekor'},{l:'Tersedia',v:'Setiap hari'}]},
+  {id:3,name:'Udang Vaname Segar',supplier:'Laut Biru',cat:'seafood',emoji:'🦐',price:'Rp 95.000',priceNum:95000,unit:'/kg',min:'Min. 3 kg',badge:'new',rating:'4.9 (187 ulasan)',desc:'Udang vaname segar size 30/40 dari tambak terpilih. Cold chain terjaga.',specs:[{l:'Ukuran',v:'30/40'},{l:'Asal',v:'Tambak Jawa'},{l:'Min.',v:'3 kg'},{l:'Cold chain',v:'Ya'}]},
+  {id:4,name:'Kangkung Hidroponik',supplier:'Segar Farm',cat:'sayur',emoji:'🥬',price:'Rp 8.500',priceNum:8500,unit:'/ikat',min:'Min. 20 ikat',badge:'local',rating:'4.8 (420 ulasan)',desc:'Kangkung hidroponik bebas pestisida, dipanen pagi hari.',specs:[{l:'Berat/ikat',v:'~200g'},{l:'Metode',v:'Hidroponik'},{l:'Pestisida',v:'Bebas'},{l:'Segar',v:'3-4 hari'}]},
+  {id:5,name:'Bawang Merah Premium',supplier:'Nusantara Rempah',cat:'bumbu',emoji:'🧅',price:'Rp 32.000',priceNum:32000,unit:'/kg',min:'Min. 10 kg',badge:'local',rating:'4.9 (530 ulasan)',desc:'Bawang merah Brebes pilihan, kering sempurna dan aroma kuat.',specs:[{l:'Varietas',v:'Brebes'},{l:'Ukuran',v:'Sedang-Besar'},{l:'Kadar air',v:'<14%'},{l:'Simpan',v:'2-3 minggu'}]},
+  {id:6,name:'Beras Pandan Wangi',supplier:'Padi Bernas',cat:'beras',emoji:'🌾',price:'Rp 14.500',priceNum:14500,unit:'/kg',min:'Min. 25 kg',badge:'',rating:'4.7 (680 ulasan)',desc:'Beras pandan wangi Cianjur premium, pulen dan harum alami.',specs:[{l:'Varietas',v:'Pandan Wangi'},{l:'Asal',v:'Cianjur'},{l:'Kualitas',v:'95% utuh'},{l:'Kemasan',v:'25kg/karung'}]},
+  {id:7,name:'Ikan Kakap Merah',supplier:'Laut Biru',cat:'seafood',emoji:'🐟',price:'Rp 78.000',priceNum:78000,unit:'/kg',min:'Min. 2 kg',badge:'low',rating:'4.9 (156 ulasan)',desc:'Ikan kakap merah segar dari perairan Jawa. Stok terbatas.',specs:[{l:'Berat',v:'500g–1kg'},{l:'Asal',v:'Perairan Jawa'},{l:'Cold chain',v:'Ya'},{l:'Stok',v:'Terbatas'}]},
+  {id:8,name:'Telur Ayam Kampung',supplier:'Dairy Sejuk',cat:'dairy',emoji:'🥚',price:'Rp 3.200',priceNum:3200,unit:'/butir',min:'Min. 30 butir',badge:'local',rating:'4.8 (890 ulasan)',desc:'Telur ayam kampung asli bebas kandang. Kuning telur oranye pekat.',specs:[{l:'Jenis',v:'Ayam kampung'},{l:'Berat',v:'45-55g'},{l:'Min.',v:'30 butir'},{l:'Segar',v:'7-10 hari'}]},
+  {id:9,name:'Cabai Merah Keriting',supplier:'Nusantara Rempah',cat:'bumbu',emoji:'🌶️',price:'Rp 48.000',priceNum:48000,unit:'/kg',min:'Min. 5 kg',badge:'',rating:'4.8 (340 ulasan)',desc:'Cabai merah keriting segar dari Jawa Tengah, kepedasan konsisten.',specs:[{l:'Asal',v:'Jawa Tengah'},{l:'Kepedasan',v:'Sedang-Tinggi'},{l:'Kondisi',v:'Segar'},{l:'Simpan',v:'5-7 hari'}]},
+  {id:10,name:'Santan Kelapa Segar',supplier:'Nusantara Rempah',cat:'bumbu',emoji:'🥥',price:'Rp 18.000',priceNum:18000,unit:'/liter',min:'Min. 5 liter',badge:'local',rating:'4.9 (275 ulasan)',desc:'Santan kelapa segar tanpa pengawet, diperas langsung dari kelapa tua.',specs:[{l:'Jenis',v:'Santan kental'},{l:'Kadaluarsa',v:'24 jam'},{l:'Kemasan',v:'Botol 1L'},{l:'Min.',v:'5 liter'}]},
+  {id:11,name:'Tomat Cherry Segar',supplier:'Segar Farm',cat:'sayur',emoji:'🍅',price:'Rp 22.000',priceNum:22000,unit:'/kg',min:'Min. 3 kg',badge:'new',rating:'4.7 (195 ulasan)',desc:'Tomat cherry hidroponik manis dari greenhouse. Cocok untuk salad fine dining.',specs:[{l:'Metode',v:'Greenhouse'},{l:'Rasa',v:'Manis'},{l:'Segar',v:'5-7 hari'},{l:'Kemasan',v:'Kotak 500g'}]},
+  {id:12,name:'Minyak Goreng Curah',supplier:'Padi Bernas',cat:'minyak',emoji:'🫙',price:'Rp 16.000',priceNum:16000,unit:'/liter',min:'Min. 20 liter',badge:'',rating:'4.6 (720 ulasan)',desc:'Minyak goreng sawit curah jernih untuk penggunaan skala besar.',specs:[{l:'Jenis',v:'Sawit refined'},{l:'Warna',v:'Jernih'},{l:'Titik asap',v:'230°C'},{l:'Kemasan',v:'Jerigen 20L'}]},
+  {id:13,name:'Daging Sapi Giling',supplier:'Rajawali Meats',cat:'daging',emoji:'🫕',price:'Rp 95.000',priceNum:95000,unit:'/kg',min:'Min. 3 kg',badge:'local',rating:'4.8 (198 ulasan)',desc:'Daging sapi giling segar campuran has & sandung lamur 70:30.',specs:[{l:'Komposisi',v:'70% has / 30% SL'},{l:'Lemak',v:'~15%'},{l:'Min.',v:'3 kg'},{l:'Dibuat',v:'Hari yang sama'}]},
+  {id:14,name:'Susu Segar Pasteurisasi',supplier:'Dairy Sejuk',cat:'dairy',emoji:'🥛',price:'Rp 12.000',priceNum:12000,unit:'/liter',min:'Min. 10 liter',badge:'local',rating:'4.9 (445 ulasan)',desc:'Susu sapi segar pasteurisasi full cream dari peternakan Jawa Barat.',specs:[{l:'Jenis',v:'Full cream'},{l:'Lemak',v:'>3.5%'},{l:'Kadaluarsa',v:'3 hari'},{l:'Cold chain',v:'Wajib'}]},
+  {id:15,name:'Beras Merah Organik',supplier:'Padi Bernas',cat:'beras',emoji:'🍚',price:'Rp 18.000',priceNum:18000,unit:'/kg',min:'Min. 10 kg',badge:'new',rating:'4.8 (280 ulasan)',desc:'Beras merah organik tanpa pestisida, kaya serat dan nutrisi.',specs:[{l:'Jenis',v:'Beras merah'},{l:'Metode',v:'Organik'},{l:'Min.',v:'10 kg'},{l:'Simpan',v:'3 bulan'}]},
+  {id:16,name:'Jahe Emprit Segar',supplier:'Nusantara Rempah',cat:'bumbu',emoji:'🫚',price:'Rp 25.000',priceNum:25000,unit:'/kg',min:'Min. 5 kg',badge:'local',rating:'4.8 (310 ulasan)',desc:'Jahe emprit segar aroma kuat dari Jawa Tengah.',specs:[{l:'Varietas',v:'Emprit'},{l:'Asal',v:'Jawa Tengah'},{l:'Kadar air',v:'<80%'},{l:'Simpan',v:'1-2 minggu'}]},
+  {id:17,name:'Fillet Ikan Dori',supplier:'Laut Biru',cat:'seafood',emoji:'🐠',price:'Rp 55.000',priceNum:55000,unit:'/kg',min:'Min. 2 kg',badge:'new',rating:'4.8 (234 ulasan)',desc:'Fillet ikan dori beku IQF tanpa tulang, siap olah langsung.',specs:[{l:'Kondisi',v:'IQF Frozen'},{l:'Tulang',v:'Bebas tulang'},{l:'Tebal',v:'~150g/fillet'},{l:'Asal',v:'Vietnam Certified'}]},
+  {id:18,name:'Tepung Terigu Protein Tinggi',supplier:'Padi Bernas',cat:'beras',emoji:'🌾',price:'Rp 11.500',priceNum:11500,unit:'/kg',min:'Min. 10 kg',badge:'',rating:'4.8 (560 ulasan)',desc:'Tepung terigu protein tinggi 12-13% untuk roti, pastry, dan mie.',specs:[{l:'Protein',v:'12-13%'},{l:'Kegunaan',v:'Roti & pastry'},{l:'Kemasan',v:'1 kg / 25 kg'},{l:'Simpan',v:'6 bulan'}]},
+];
+
+// ══ RENDER ══
+function renderProducts(list) {
+  const g = document.getElementById('product-grid');
+  g.innerHTML = '';
+  list.forEach((p,i) => {
+    const b = p.badge==='local'?'<span class="prod-badge badge-local">Lokal</span>':p.badge==='low'?'<span class="prod-badge badge-low">Stok terbatas</span>':p.badge==='new'?'<span class="prod-badge badge-new">Baru</span>':'';
+    const c = document.createElement('div');
+    c.className='product-card'; c.style.animationDelay=(i*.04)+'s';
+    c.innerHTML=`<div class="prod-img">${p.emoji}${b}</div><div class="prod-body"><div class="prod-name">${p.name}</div><div class="prod-supplier">${p.supplier}</div><div class="prod-price">${p.price}</div><div class="prod-unit">${p.unit}</div><div class="prod-footer"><span class="prod-min">${p.min}</span><button class="add-btn" onclick="event.stopPropagation();addToCart(${p.id})">+</button></div></div>`;
+    c.addEventListener('click',()=>openPM(p));
+    g.appendChild(c);
+  });
+  document.getElementById('result-count').innerHTML=`Menampilkan <strong>${list.length} produk</strong>`;
+}
+function filterProducts(){const q=document.getElementById('search-input').value.toLowerCase();renderProducts(q?PRODUCTS.filter(p=>p.name.toLowerCase().includes(q)||p.supplier.toLowerCase().includes(q)):PRODUCTS);}
+function setCatPill(el,cat){document.querySelectorAll('.cat-pill').forEach(p=>p.classList.remove('active'));el.classList.add('active');const f=cat==='semua'?PRODUCTS:PRODUCTS.filter(p=>p.cat===cat);renderProducts(f.length?f:PRODUCTS);}
+function filterByCat(el,cat){document.querySelectorAll('.sidebar .filter-item').forEach(f=>f.classList.remove('active'));el.classList.add('active');const f=cat==='semua'?PRODUCTS:PRODUCTS.filter(p=>p.cat===cat);renderProducts(f.length?f:PRODUCTS);}
+function toggleCheck(el){el.querySelector('.filter-check')?.classList.toggle('on');}
+function setSupplier(el,name){document.querySelectorAll('.sup-card').forEach(c=>c.classList.remove('active'));el.classList.add('active');renderProducts(PRODUCTS.filter(p=>p.supplier===name));showToast('Produk dari '+name);}
+
+// ══ CART ══
+function addToCart(id){const p=PRODUCTS.find(x=>x.id===id);const ex=cart.find(x=>x.id===id);if(ex)ex.qty++;else cart.push({...p,qty:1});updateCart();showToast(p.name+' ditambahkan');if(!document.getElementById('cart-drawer').classList.contains('open'))toggleCart();}
+function updateCart(){
+  const count=cart.reduce((s,i)=>s+i.qty,0);
+  document.getElementById('cart-count').textContent=count;
+  document.getElementById('cart-count-guest').textContent=count;
+  const list=document.getElementById('cart-list');
+  const empty=document.getElementById('cart-empty');
+  const foot=document.getElementById('cart-foot');
+  list.innerHTML='';
+  if(!cart.length){empty.style.display='block';foot.style.display='none';return;}
+  empty.style.display='none';foot.style.display='block';
+  let sub=0;
+  cart.forEach(item=>{
+    sub+=item.priceNum*item.qty;
+    const d=document.createElement('div');d.className='cart-item';
+    d.innerHTML=`<div class="ci-emoji">${item.emoji}</div><div class="ci-info"><div class="ci-name">${item.name}</div><div class="ci-price">${item.price} × ${item.qty}</div></div><div class="ci-qty"><button class="qty-btn" onclick="chQty(${item.id},-1)">−</button><span class="qty-val">${item.qty}</span><button class="qty-btn" onclick="chQty(${item.id},1)">+</button></div>`;
+    list.appendChild(d);
+  });
+  const fmt=n=>'Rp '+n.toLocaleString('id-ID');
+  document.getElementById('c-sub').textContent=fmt(sub);
+  const ship=sub>=500000?0:25000;
+  document.getElementById('c-ship').textContent=ship===0?'Gratis':fmt(ship);
+  document.getElementById('c-total').textContent=fmt(sub+ship);
+}
+function chQty(id,d){const item=cart.find(x=>x.id===id);if(!item)return;item.qty+=d;if(item.qty<=0)cart=cart.filter(x=>x.id!==id);updateCart();}
+function toggleCart(){document.getElementById('cart-drawer').classList.toggle('open');document.getElementById('overlay').classList.toggle('open');}
+function toggleRecurring(){recurringOn=!recurringOn;document.getElementById('rec-toggle').classList.toggle('off',!recurringOn);showToast(recurringOn?'Pesanan rutin aktif!':'Pesanan rutin nonaktif');}
+
+// ══ PRODUCT MODAL ══
+function openPM(p){
+  currentProd=p;
+  document.getElementById('pm-img').innerHTML=`${p.emoji}<button class="modal-close-btn" onclick="closePMBtn()"><i class="ti ti-x"></i></button>`;
+  document.getElementById('pm-name').textContent=p.name;
+  document.getElementById('pm-sup').innerHTML=`<i class="ti ti-building-store" style="vertical-align:-2px;margin-right:4px"></i>${p.supplier}`;
+  document.getElementById('pm-rating').textContent=p.rating;
+  document.getElementById('pm-desc').textContent=p.desc;
+  document.getElementById('pm-price').textContent=p.price;
+  document.getElementById('pm-unit').textContent=p.unit;
+  document.getElementById('pm-qty').textContent='1';
+  document.getElementById('pm-specs').innerHTML=p.specs.map(s=>`<div class="spec-item"><div class="spec-label">${s.l}</div><div class="spec-val">${s.v}</div></div>`).join('');
+  document.getElementById('prod-modal-bg').classList.add('open');
+}
+function closePM(e){if(e.target===document.getElementById('prod-modal-bg'))closePMBtn();}
+function closePMBtn(){document.getElementById('prod-modal-bg').classList.remove('open');}
+function pmQty(d){const el=document.getElementById('pm-qty');el.textContent=Math.max(1,parseInt(el.textContent)+d);}
+function addFromModal(){if(!currentProd)return;const qty=parseInt(document.getElementById('pm-qty').textContent);const ex=cart.find(x=>x.id===currentProd.id);if(ex)ex.qty+=qty;else cart.push({...currentProd,qty});updateCart();closePMBtn();showToast(currentProd.name+' ditambahkan');toggleCart();}
+
+// ══ AUTH MODAL ══
+function openAuth(tab){document.getElementById('auth-modal').classList.add('open');switchTab(tab||'login');}
+function closeAuth(){document.getElementById('auth-modal').classList.remove('open');}
+function switchTab(tab){
+  document.getElementById('tab-login').classList.toggle('active',tab==='login');
+  document.getElementById('tab-register').classList.toggle('active',tab==='register');
+  document.getElementById('form-login').classList.toggle('hidden',tab!=='login');
+  document.getElementById('form-register').classList.toggle('hidden',tab!=='register');
+}
+function pickRole(r){selectedRole=r;document.getElementById('role-buyer').classList.toggle('selected',r==='buyer');document.getElementById('role-supplier').classList.toggle('selected',r==='supplier');}
+function showMsg(id,msg,type){const el=document.getElementById(id);el.textContent=msg;el.className='auth-msg '+type;el.style.display='block';}
+
+// ══ LOGIN ══
+async function doLogin(){
+  const email=document.getElementById('login-email').value.trim();
+  const pw=document.getElementById('login-pw').value;
+  if(!email||!pw){showMsg('login-err','Isi email dan password.','error');return;}
+  const btn=document.getElementById('btn-login');
+  btn.disabled=true;btn.textContent='Sedang masuk...';
+  try {
+    const {data,error}=await sb.auth.signInWithPassword({email,password:pw});
+    if(error)throw error;
+    closeAuth();
+    applySession(data.user);
+    showToast('Selamat datang kembali, '+( data.user.user_metadata?.full_name||email.split('@')[0])+'!');
+  } catch(e){
+    showMsg('login-err', e.message.includes('Invalid')?'Email atau password salah.':e.message,'error');
+  }
+  btn.disabled=false;btn.innerHTML='<i class="ti ti-login"></i> Masuk ke Akun';
+}
+
+// ══ REGISTER ══
+async function doRegister(){
+  const name=document.getElementById('reg-name').value.trim();
+  const biz=document.getElementById('reg-biz').value.trim();
+  const email=document.getElementById('reg-email').value.trim();
+  const pw=document.getElementById('reg-pw').value;
+  if(!name||!email||!pw){showMsg('reg-err','Isi semua kolom.','error');return;}
+  if(pw.length<8){showMsg('reg-err','Password minimal 8 karakter.','error');return;}
+  const btn=document.getElementById('btn-reg');
+  btn.disabled=true;btn.textContent='Membuat akun...';
+  try {
+    const {data,error}=await sb.auth.signUp({
+      email, password:pw,
+      options:{data:{full_name:name,business_name:biz,role:selectedRole}}
+    });
+    if(error)throw error;
+    showMsg('reg-ok','✅ Akun berhasil dibuat! Cek email Anda untuk verifikasi, lalu masuk.','success');
+    setTimeout(()=>switchTab('login'),3000);
+  } catch(e){
+    showMsg('reg-err',e.message,'error');
+  }
+  btn.disabled=false;btn.innerHTML='<i class="ti ti-user-plus"></i> Buat Akun Gratis';
+}
+
+// ══ SESSION ══
+function applySession(user){
+  currentUser=user;
+  const m=user.user_metadata||{};
+  const name=m.full_name||user.email.split('@')[0];
+  const biz=m.business_name||'—';
+  const role=m.role||'buyer';
+  const initials=name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+  // navbar
+  document.getElementById('nav-guest').style.display='none';
+  document.getElementById('nav-user').classList.remove('hidden');
+  document.getElementById('nav-cart-guest').style.display='none';
+  document.getElementById('user-initials').textContent=initials;
+  document.getElementById('user-name-nav').textContent=name.split(' ')[0];
+  // dashboard fields
+  document.getElementById('dash-avatar').textContent=initials;
+  document.getElementById('dash-name').textContent='Halo, '+name.split(' ')[0]+'!';
+  document.getElementById('dash-role').textContent=role==='supplier'?'Supplier · '+biz:'Pembeli F&B · '+(biz||'Akun saya');
+  document.getElementById('profile-email').textContent=user.email;
+  document.getElementById('profile-role').textContent=role==='supplier'?'Supplier':'Pembeli';
+  document.getElementById('profile-business').textContent=biz;
+  document.getElementById('profile-joined').textContent=new Date(user.created_at).toLocaleDateString('id-ID',{year:'numeric',month:'long',day:'numeric'});
+  // supplier dashboard
+  document.getElementById('sup-avatar').textContent=initials;
+  document.getElementById('sup-name').textContent=biz!=='—'?biz:name;
+  // redirect
+  showPage(role==='supplier'?'supplier':'dashboard');
+}
+
+async function logout(){
+  await sb.auth.signOut();
+  currentUser=null;
+  document.getElementById('nav-guest').style.display='flex';
+  document.getElementById('nav-user').classList.add('hidden');
+  document.getElementById('nav-cart-guest').style.display='flex';
+  showPage('marketplace');
+  showToast('Berhasil keluar!');
+}
+
+function requireAuth(cb){if(currentUser)cb();else{openAuth('login');showToast('Masuk dulu untuk melanjutkan');}}
+
+// ══ PAGES ══
+function showPage(name){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById('page-'+name).classList.add('active');window.scrollTo(0,0);}
+function setNav(el){document.querySelectorAll('.nav-link').forEach(n=>n.classList.remove('active'));el.classList.add('active');}
+
+// ══ TOAST ══
+function showToast(msg){const t=document.getElementById('toast');document.getElementById('toast-msg').textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2800);}
+
+// ══ INIT ══
+// Listen for auth state (handles page refresh)
+sb.auth.onAuthStateChange((event,session)=>{
+  if(session?.user){applySession(session.user);}
+  else{
+    document.getElementById('nav-guest').style.display='flex';
+    document.getElementById('nav-user').classList.add('hidden');
+  }
+});
+
+// Close auth on backdrop click
+document.getElementById('auth-modal').addEventListener('click',function(e){if(e.target===this)closeAuth();});
+
+renderProducts(PRODUCTS);
+updateCart();
+</script>
+</body>
+</html>
